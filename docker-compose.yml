@@ -1,0 +1,81 @@
+services:
+  # ─── PostgreSQL ─────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-digitwin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-digitwin_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-digitwin_db}
+    ports:
+      # Expose Postgres on the host so local dev (outside Docker) can connect.
+      # In Docker, other services still use the internal "postgres:5432" hostname.
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-digitwin} -d ${POSTGRES_DB:-digitwin_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - digi-twin-net
+
+  # ─── API ────────────────────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-digitwin}:${POSTGRES_PASSWORD:-digitwin_secret}@postgres:5432/${POSTGRES_DB:-digitwin_db}
+      JWT_SECRET: ${JWT_SECRET:-change_me_in_production_please_use_a_long_random_string}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      API_PORT: 3001
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:3000}
+      UPLOAD_DIR: /app/uploads
+      UPLOAD_MAX_SIZE_MB: ${UPLOAD_MAX_SIZE_MB:-50}
+    volumes:
+      # Bind-mount the host uploads folder so the same files are visible to
+      # both this container and local dev (`pnpm dev`). Edit the host path if
+      # you reorganize the monorepo.
+      - ./apps/api/uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/health').then(r=>r.ok?process.exit(0):process.exit(1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+    networks:
+      - digi-twin-net
+
+  # ─── Web ────────────────────────────────────────────────────────────────────
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        INTERNAL_API_URL: http://api:3001
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      INTERNAL_API_URL: http://api:3001
+      NEXT_PUBLIC_API_URL: /api/v1
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    networks:
+      - digi-twin-net
+
+volumes:
+  postgres_data:
+
+networks:
+  digi-twin-net:
+    driver: bridge

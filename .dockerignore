@@ -1,0 +1,13 @@
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/*.log
+**/.env
+**/.env.local
+**/.env.*.local
+uploads/
+.git
+.gitignore
+README.md
+CONTRIBUTING.md

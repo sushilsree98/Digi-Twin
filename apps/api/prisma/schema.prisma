@@ -1,0 +1,82 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String      @id @default(cuid())
+  email      String      @unique
+  password   String
+  name       String
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  dashboards Dashboard[]
+
+  @@map("users")
+}
+
+model Dashboard {
+  id               String    @id @default(cuid())
+  name             String
+  description      String    @default("")
+  previewImagePath String?
+  userId           String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  models           Model[]
+
+  @@map("dashboards")
+}
+
+model Model {
+  id          String    @id @default(cuid())
+  dashboardId String
+  name        String
+  filePath    String
+  createdAt   DateTime  @default(now())
+  dashboard   Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  tags        Tag[]
+
+  @@map("models")
+}
+
+model Tag {
+  id              String      @id @default(cuid())
+  modelId         String
+  label           String
+  positionX       Float
+  positionY       Float
+  positionZ       Float
+  dataType        DataType    @default(STATIC)
+  staticValue     String      @default("")
+  apiEndpoint     String      @default("")
+  apiMethod       String      @default("GET")
+  apiHeaders      Json        @default("{}")
+  apiResponsePath String      @default("")
+  displayType     DisplayType @default(SINGLE_VALUE)
+  sources         Json        @default("[]")
+  fields          Json        @default("[]")
+  chartConfig     Json?
+  color           String      @default("#6366f1")
+  createdAt       DateTime    @default(now())
+  model           Model       @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@map("tags")
+}
+
+enum DataType {
+  STATIC
+  API
+}
+
+enum DisplayType {
+  SINGLE_VALUE
+  MULTI_VALUE
+  CHART
+}
