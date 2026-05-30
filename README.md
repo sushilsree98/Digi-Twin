@@ -8,7 +8,7 @@ Digi-Twin is an open-source digital twin platform. Upload any GLTF/GLB model, cl
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![pnpm](https://img.shields.io/badge/pnpm-workspace-F69220?logo=pnpm&logoColor=white)](pnpm-workspace.yaml)
 
-![Digi-Twin dashboard — 3D isometric room with static, live, table, and chart tags mapped to objects in the scene](docs/images/dashboard-preview.png)
+![Digi-Twin dashboard — 3D isometric room with static, live, table, and chart tags mapped to objects in the scene](assets/hero.png)
 
 ---
 
